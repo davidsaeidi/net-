@@ -1,0 +1,6 @@
+{
+  "name": "سامانه پایش شاخص‌های نت صنعتی",
+  "description": "داشبورد هوشمند پایش تجهیزات کارخانه و محاسبه شاخص‌های استاندارد تعمیرات و نگهداری (Availability، MTBF، MTTR، OEE و انطباق نت پیشگیرانه)",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
