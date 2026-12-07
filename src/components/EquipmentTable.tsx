@@ -1,14 +1,16 @@
-import { useMemo, useState } from 'react';
+import { Fragment, useMemo, useState } from 'react';
 import { ArrowUpDown, Plus, Search } from 'lucide-react';
 import { CriticalityLevel, EquipmentStatus, EquipmentWithKPIs } from '../types/maintenance';
 import { formatInt, formatNumber } from '../utils/kpiEngine';
 import { CriticalityText, StatusIndicator } from './StatusBadgeText';
+import { STANDARD_RIG_SYSTEM_META } from './RigSystemsGrid';
 
 interface EquipmentTableProps {
   equipments: EquipmentWithKPIs[];
   onSelectEquipment: (id: string) => void;
   onAddEquipment: () => void;
   compactTitle?: string;
+  defaultGroupBySystem?: boolean;
 }
 
 type SortField =
@@ -26,6 +28,7 @@ export function EquipmentTable({
   onSelectEquipment,
   onAddEquipment,
   compactTitle,
+  defaultGroupBySystem = false,
 }: EquipmentTableProps) {
   const [searchQuery, setSearchQuery] = useState('');
   const [unitFilter, setUnitFilter] = useState<string>('all');
@@ -33,6 +36,7 @@ export function EquipmentTable({
   const [statusFilter, setStatusFilter] = useState<'all' | EquipmentStatus>('all');
   const [sortField, setSortField] = useState<SortField>('availability');
   const [sortAsc, setSortAsc] = useState<boolean>(true);
+  const [groupBySystem, setGroupBySystem] = useState<boolean>(defaultGroupBySystem);
 
   const units = useMemo(
     () => Array.from(new Set(equipments.map((e) => e.unit))).sort(),
@@ -137,14 +141,14 @@ export function EquipmentTable({
             />
           </div>
 
-          {/* Unit Dropdown */}
+          {/* Unit / System Dropdown */}
           <select
             value={unitFilter}
             onChange={(e) => setUnitFilter(e.target.value)}
-            aria-label="فیلتر بر اساس واحد تولیدی"
+            aria-label="فیلتر بر اساس سیستم یا واحد"
             className="px-2.5 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-600"
           >
-            <option value="all">همه واحدها</option>
+            <option value="all">همه سیستم‌ها / واحدها</option>
             {units.map((u) => (
               <option key={u} value={u}>
                 {u}
@@ -182,6 +186,32 @@ export function EquipmentTable({
                 {lvl === 'all' ? 'همه رده‌ها' : `رده ${lvl}`}
               </button>
             ))}
+          </div>
+
+          {/* Group by System Segmented Toggle */}
+          <div className="flex items-center gap-0.5 p-0.5 bg-slate-100 rounded-md border border-slate-200">
+            <button
+              type="button"
+              onClick={() => setGroupBySystem(true)}
+              className={`px-2.5 py-1 text-xs font-medium rounded transition-colors whitespace-nowrap shrink-0 ${
+                groupBySystem
+                  ? 'bg-white text-slate-900 shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              تفکیک سیستمی
+            </button>
+            <button
+              type="button"
+              onClick={() => setGroupBySystem(false)}
+              className={`px-2.5 py-1 text-xs font-medium rounded transition-colors whitespace-nowrap shrink-0 ${
+                !groupBySystem
+                  ? 'bg-white text-slate-900 shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              نمایش یکجا
+            </button>
           </div>
         </div>
       </div>
@@ -223,7 +253,7 @@ export function EquipmentTable({
                     <ArrowUpDown className="w-3 h-3 text-slate-400" />
                   </button>
                 </th>
-                <th className="py-2.5 px-2 whitespace-nowrap">واحد / رده</th>
+                <th className="py-2.5 px-2 whitespace-nowrap">سیستم / رده</th>
                 <th className="py-2.5 px-2 whitespace-nowrap">وضعیت</th>
                 <th className="py-2.5 px-2 text-left whitespace-nowrap">
                   <button
@@ -298,87 +328,145 @@ export function EquipmentTable({
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 text-xs">
-              {filtered.map((eq) => {
-                const availColor =
-                  eq.kpis.availability >= 95
-                    ? 'text-emerald-700'
-                    : eq.kpis.availability >= 90
-                    ? 'text-amber-700'
-                    : 'text-red-700';
+              {(() => {
+                const renderRow = (eq: EquipmentWithKPIs) => {
+                  const availColor =
+                    eq.kpis.availability >= 95
+                      ? 'text-emerald-700'
+                      : eq.kpis.availability >= 90
+                      ? 'text-amber-700'
+                      : 'text-red-700';
 
-                return (
-                  <tr
-                    key={eq.id}
-                    onClick={() => onSelectEquipment(eq.id)}
-                    className="hover:bg-slate-50/90 cursor-pointer transition-colors"
-                  >
-                    <td className="py-2.5 pr-4 pl-2">
-                      <div className="flex items-center gap-2">
-                        <span className="font-mono text-[11px] font-semibold text-slate-700 whitespace-nowrap">
-                          {eq.code}
-                        </span>
-                        <span className="text-slate-300" aria-hidden="true">
-                          ·
-                        </span>
-                        <span className="font-medium text-slate-900 truncate max-w-[230px]">
-                          {eq.name}
-                        </span>
-                      </div>
-                      <div className="text-[11px] text-slate-500 mt-0.5 truncate max-w-[300px]">
-                        {eq.manufacturer} {eq.model !== '-' ? eq.model : ''}
-                        {eq.powerSpec !== '-' ? ` · ${eq.powerSpec}` : ''}
-                      </div>
-                    </td>
-
-                    <td className="py-2.5 px-2 whitespace-nowrap">
-                      <div className="text-slate-800">{eq.unit}</div>
-                      <div className="mt-0.5">
-                        <CriticalityText level={eq.criticality} />
-                      </div>
-                    </td>
-
-                    <td className="py-2.5 px-2 whitespace-nowrap">
-                      <StatusIndicator status={eq.status} />
-                    </td>
-
-                    <td className={`py-2.5 px-2 text-left tabular-nums font-semibold ${availColor}`}>
-                      {formatNumber(eq.kpis.availability, 1)}٪
-                    </td>
-
-                    <td className="py-2.5 px-2 text-left tabular-nums text-slate-800">
-                      {formatNumber(eq.kpis.oee, 1)}٪
-                    </td>
-
-                    <td className="py-2.5 px-2 text-left tabular-nums text-slate-700 whitespace-nowrap">
-                      {formatNumber(eq.kpis.mtbf, 0)} ساعت
-                    </td>
-
-                    <td
-                      className={`py-2.5 px-2 text-left tabular-nums whitespace-nowrap ${
-                        eq.kpis.mttr > 8 ? 'text-red-700 font-medium' : 'text-slate-700'
-                      }`}
+                  return (
+                    <tr
+                      key={eq.id}
+                      onClick={() => onSelectEquipment(eq.id)}
+                      className="hover:bg-slate-50/90 cursor-pointer transition-colors"
                     >
-                      {formatNumber(eq.kpis.mttr, 1)} ساعت
-                    </td>
+                      <td className="py-2.5 pr-4 pl-2">
+                        <div className="flex items-center gap-2">
+                          <span className="font-mono text-[11px] font-semibold text-slate-700 whitespace-nowrap">
+                            {eq.code}
+                          </span>
+                          <span className="text-slate-300" aria-hidden="true">
+                            ·
+                          </span>
+                          <span className="font-medium text-slate-900 truncate max-w-[230px]">
+                            {eq.name}
+                          </span>
+                        </div>
+                        <div className="text-[11px] text-slate-500 mt-0.5 truncate max-w-[300px]">
+                          {eq.manufacturer} {eq.model !== '-' ? eq.model : ''}
+                          {eq.powerSpec !== '-' ? ` · ${eq.powerSpec}` : ''}
+                        </div>
+                      </td>
 
-                    <td className="py-2.5 px-2 text-left tabular-nums text-slate-800">
-                      {formatInt(eq.unplannedFailures)}
-                    </td>
+                      <td className="py-2.5 px-2 whitespace-nowrap">
+                        <div className="text-slate-800">{eq.unit}</div>
+                        <div className="mt-0.5">
+                          <CriticalityText level={eq.criticality} />
+                        </div>
+                      </td>
 
-                    <td className="py-2.5 px-2 text-left tabular-nums text-slate-800 whitespace-nowrap">
-                      {formatNumber(eq.correctiveDowntimeHours, 1)} ساعت
-                    </td>
+                      <td className="py-2.5 px-2 whitespace-nowrap">
+                        <StatusIndicator status={eq.status} />
+                      </td>
 
-                    <td
-                      className={`py-2.5 pl-4 pr-2 text-left tabular-nums font-medium ${
-                        eq.kpis.pmCompliance >= 90 ? 'text-emerald-700' : 'text-amber-700'
-                      }`}
-                    >
-                      {formatNumber(eq.kpis.pmCompliance, 0)}٪
-                    </td>
-                  </tr>
-                );
-              })}
+                      <td className={`py-2.5 px-2 text-left tabular-nums font-semibold ${availColor}`}>
+                        {formatNumber(eq.kpis.availability, 1)}٪
+                      </td>
+
+                      <td className="py-2.5 px-2 text-left tabular-nums text-slate-800">
+                        {formatNumber(eq.kpis.oee, 1)}٪
+                      </td>
+
+                      <td className="py-2.5 px-2 text-left tabular-nums text-slate-700 whitespace-nowrap">
+                        {formatNumber(eq.kpis.mtbf, 0)} ساعت
+                      </td>
+
+                      <td
+                        className={`py-2.5 px-2 text-left tabular-nums whitespace-nowrap ${
+                          eq.kpis.mttr > 8 ? 'text-red-700 font-medium' : 'text-slate-700'
+                        }`}
+                      >
+                        {formatNumber(eq.kpis.mttr, 1)} ساعت
+                      </td>
+
+                      <td className="py-2.5 px-2 text-left tabular-nums text-slate-800">
+                        {formatInt(eq.unplannedFailures)}
+                      </td>
+
+                      <td className="py-2.5 px-2 text-left tabular-nums text-slate-800 whitespace-nowrap">
+                        {formatNumber(eq.correctiveDowntimeHours, 1)} ساعت
+                      </td>
+
+                      <td
+                        className={`py-2.5 pl-4 pr-2 text-left tabular-nums font-medium ${
+                          eq.kpis.pmCompliance >= 90 ? 'text-emerald-700' : 'text-amber-700'
+                        }`}
+                      >
+                        {formatNumber(eq.kpis.pmCompliance, 0)}٪
+                      </td>
+                    </tr>
+                  );
+                };
+
+                if (!groupBySystem) {
+                  return filtered.map(renderRow);
+                }
+
+                const grouped = new Map<string, EquipmentWithKPIs[]>();
+                for (const item of filtered) {
+                  const list = grouped.get(item.unit) ?? [];
+                  list.push(item);
+                  grouped.set(item.unit, list);
+                }
+
+                const standardOrder = STANDARD_RIG_SYSTEM_META.map((s) => s.name);
+                const sortedGroups = Array.from(grouped.entries()).sort(([nameA], [nameB]) => {
+                  const idxA = standardOrder.indexOf(nameA);
+                  const idxB = standardOrder.indexOf(nameB);
+                  if (idxA !== -1 && idxB !== -1) return idxA - idxB;
+                  if (idxA !== -1) return -1;
+                  if (idxB !== -1) return 1;
+                  return nameA.localeCompare(nameB, 'fa');
+                });
+
+                return sortedGroups.map(([systemName, items]) => {
+                  const sched = items.reduce((s, i) => s + i.scheduledHours, 0);
+                  const up = items.reduce((s, i) => s + i.kpis.uptimeHours, 0);
+                  const sysAvail = sched > 0 ? (up / sched) * 100 : 0;
+
+                  return (
+                    <Fragment key={systemName}>
+                      <tr className="bg-slate-100/80 border-y border-slate-200">
+                        <td colSpan={10} className="py-2 px-4">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="text-xs font-bold text-slate-900">
+                              {systemName}
+                            </span>
+                            <span className="text-[11px] text-slate-600 tabular-nums">
+                              {formatInt(items.length)} تجهیز · دسترس‌پذیری سیستم:{' '}
+                              <span
+                                className={`font-semibold ${
+                                  sysAvail >= 95
+                                    ? 'text-emerald-700'
+                                    : sysAvail >= 90
+                                    ? 'text-amber-700'
+                                    : 'text-red-700'
+                                }`}
+                              >
+                                {formatNumber(sysAvail, 1)}٪
+                              </span>
+                            </span>
+                          </div>
+                        </td>
+                      </tr>
+                      {items.map(renderRow)}
+                    </Fragment>
+                  );
+                });
+              })()}
             </tbody>
           </table>
         </div>

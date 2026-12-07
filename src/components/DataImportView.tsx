@@ -125,7 +125,7 @@ export function DataImportView({
               onClick={() => onLoadPreset('drilling-rig')}
               className="px-3.5 py-2 text-xs font-medium text-blue-900 bg-blue-50 hover:bg-blue-100 rounded-md transition-colors"
             >
-              دکل حفاری نفت و گاز خشکی (۹ تجهیز)
+              دکل حفاری NDC 117 (۱۴ تجهیز در ۶ سیستم استاندارد)
             </button>
             <button
               type="button"

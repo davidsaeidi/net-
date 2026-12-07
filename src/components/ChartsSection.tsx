@@ -6,12 +6,14 @@ interface ChartsSectionProps {
   plantKpis: PlantKPIs;
   equipments: EquipmentWithKPIs[];
   onSelectEquipment: (id: string) => void;
+  onSelectUnit?: (unit: string) => void;
 }
 
 export function ChartsSection({
   plantKpis,
   equipments,
   onSelectEquipment,
+  onSelectUnit,
 }: ChartsSectionProps) {
   const [hoveredParetoId, setHoveredParetoId] = useState<string | null>(null);
   const [hoveredScatterId, setHoveredScatterId] = useState<string | null>(null);
@@ -384,15 +386,15 @@ export function ChartsSection({
         </div>
       </section>
 
-      {/* 3. Unit KPI Breakdown Table */}
+      {/* 3. System / Unit KPI Breakdown Table */}
       <section className="lg:col-span-7 bg-white border border-slate-200 rounded-lg p-5">
         <div className="flex items-center justify-between gap-3 mb-3">
           <div>
             <h2 className="text-base font-semibold text-slate-900">
-              مقایسه شاخص‌های نت به تفکیک واحد تولیدی
+              مقایسه شاخص‌های نت به تفکیک سیستم‌های دکل / واحد
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
-              تلفیق دسترس‌پذیری، OEE، انطباق نت پیشگیرانه و هزینه تعمیرات هر خط
+              تلفیق دسترس‌پذیری، OEE، انطباق نت پیشگیرانه و هزینه تعمیرات هر سیستم
             </p>
           </div>
         </div>
@@ -401,7 +403,7 @@ export function ChartsSection({
           <table className="w-full text-right border-collapse">
             <thead>
               <tr className="border-b border-slate-200 text-[11px] font-semibold text-slate-500">
-                <th className="py-2.5 pl-3">واحد / خط</th>
+                <th className="py-2.5 pl-3">سیستم / واحد</th>
                 <th className="py-2.5 px-2 text-left">تعداد</th>
                 <th className="py-2.5 px-2 text-left">دسترس‌پذیری</th>
                 <th className="py-2.5 px-2 text-left">OEE</th>
@@ -413,7 +415,13 @@ export function ChartsSection({
             </thead>
             <tbody className="divide-y divide-slate-100 text-xs">
               {plantKpis.unitBreakdown.map((u) => (
-                <tr key={u.unit} className="hover:bg-slate-50 transition-colors">
+                <tr
+                  key={u.unit}
+                  onClick={() => onSelectUnit?.(u.unit)}
+                  className={`hover:bg-slate-50 transition-colors ${
+                    onSelectUnit ? 'cursor-pointer' : ''
+                  }`}
+                >
                   <td className="py-2.5 pl-3 font-medium text-slate-900 whitespace-nowrap">
                     {u.unit}
                   </td>

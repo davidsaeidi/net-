@@ -2,6 +2,7 @@ import { FormEvent, useEffect, useState } from 'react';
 import { X } from 'lucide-react';
 import { CriticalityLevel, Equipment, EquipmentStatus } from '../types/maintenance';
 import { calculateEquipmentKPIs, formatNumber } from '../utils/kpiEngine';
+import { STANDARD_RIG_SYSTEM_META } from './RigSystemsGrid';
 
 interface EquipmentModalProps {
   isOpen: boolean;
@@ -189,7 +190,7 @@ export function EquipmentModal({
               </div>
 
               <div>
-                <label className="block text-slate-600 mb-1">واحد / خط تولیدی</label>
+                <label className="block text-slate-600 mb-1">سیستم استاندارد دکل / واحد</label>
                 <input
                   type="text"
                   list="unit-suggestions"
@@ -198,7 +199,12 @@ export function EquipmentModal({
                   className="w-full px-3 py-2 bg-white border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-600"
                 />
                 <datalist id="unit-suggestions">
-                  {existingUnits.map((u) => (
+                  {Array.from(
+                    new Set([
+                      ...STANDARD_RIG_SYSTEM_META.map((s) => s.name),
+                      ...existingUnits,
+                    ])
+                  ).map((u) => (
                     <option key={u} value={u} />
                   ))}
                 </datalist>

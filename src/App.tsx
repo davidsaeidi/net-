@@ -28,6 +28,7 @@ import { EquipmentModal } from './components/EquipmentModal';
 import { LogWorkOrderModal } from './components/LogWorkOrderModal';
 import { MaintenanceLogView } from './components/MaintenanceLogView';
 import { DataImportView } from './components/DataImportView';
+import { RigSystemsGrid, STANDARD_RIG_SYSTEM_META } from './components/RigSystemsGrid';
 
 type ActiveTab = 'overview' | 'equipments' | 'logs' | 'import';
 
@@ -53,7 +54,26 @@ function loadInitialState(): StoredState {
           parsed.plantTitle === oldAutomotive.title &&
           parsed.equipments.length === oldAutomotive.equipments.length &&
           parsed.logs.length === oldAutomotive.logs.length;
-        if (!isUnmodifiedOldDefault) {
+        const isOldMergedRigPreset =
+          parsed.equipments.length === 9 &&
+          parsed.logs.length === 5 &&
+          parsed.equipments.some(
+            (e) =>
+              e.unit === 'سیستم دوار و بالابری' ||
+              e.unit === 'تولید برق و نیروگاه دکل' ||
+              e.unit === 'سیستم کنترل فوران و ایمنی'
+          );
+
+        if (!isUnmodifiedOldDefault && !isOldMergedRigPreset) {
+          if (
+            parsed.plantTitle ===
+            'شرکت ملی و مهندسی دکل‌های حفاری · دکل ۲۰۰۰ اسب‌بخار (Rig #34)'
+          ) {
+            return {
+              ...parsed,
+              plantTitle: 'NDC 117',
+            };
+          }
           return parsed;
         }
       }
@@ -99,10 +119,17 @@ export default function App() {
     }
   }, [plantTitle, periodLabel, equipments, logs]);
 
-  const allUnits = useMemo(
-    () => Array.from(new Set(equipments.map((e) => e.unit))).sort(),
-    [equipments]
-  );
+  const allUnits = useMemo(() => {
+    const standardOrder = STANDARD_RIG_SYSTEM_META.map((s) => s.name);
+    return Array.from(new Set(equipments.map((e) => e.unit))).sort((a, b) => {
+      const idxA = standardOrder.indexOf(a);
+      const idxB = standardOrder.indexOf(b);
+      if (idxA !== -1 && idxB !== -1) return idxA - idxB;
+      if (idxA !== -1) return -1;
+      if (idxB !== -1) return 1;
+      return a.localeCompare(b, 'fa');
+    });
+  }, [equipments]);
 
   // Scoped equipments for Overview dashboard unit filter
   const scopedEquipments = useMemo(() => {
@@ -114,6 +141,10 @@ export default function App() {
   const enrichedScoped = useMemo(
     () => attachEquipmentKPIs(scopedEquipments),
     [scopedEquipments]
+  );
+  const fullPlantKpis = useMemo(
+    () => calculatePlantKPIs(equipments, logs),
+    [equipments, logs]
   );
   const plantKpis = useMemo(
     () => calculatePlantKPIs(scopedEquipments, logs),
@@ -528,10 +559,10 @@ export default function App() {
                     </button>
                     <button
                       type="button"
-                      onClick={() => handleLoadPreset('automotive-parts')}
+                      onClick={() => handleLoadPreset('drilling-rig')}
                       className="px-4 py-2 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-md"
                     >
-                      بارگذاری نمونه کارخانه صنعتی
+                      بارگذاری نمونه دکل حفاری NDC 117
                     </button>
                   </div>
                 </section>
@@ -539,6 +570,13 @@ export default function App() {
                 <>
                   {/* Executive 6-KPI Strip */}
                   <KpiSummaryStrip kpis={plantKpis} />
+
+                  {/* Standard Drilling Rig Systems Categorization */}
+                  <RigSystemsGrid
+                    unitBreakdown={fullPlantKpis.unitBreakdown}
+                    activeUnitScope={unitScope}
+                    onSelectUnit={(unit) => setUnitScope(unit)}
+                  />
 
                   {/* Critical Priority Strip (Only if critical assets exist) */}
                   {criticalEquipments.length > 0 && (
@@ -584,6 +622,7 @@ export default function App() {
                     plantKpis={plantKpis}
                     equipments={enrichedScoped}
                     onSelectEquipment={(id) => setSelectedEquipmentId(id)}
+                    onSelectUnit={(unit) => setUnitScope(unit)}
                   />
 
                   {/* Equipment Table */}
@@ -591,7 +630,8 @@ export default function App() {
                     equipments={enrichedScoped}
                     onSelectEquipment={(id) => setSelectedEquipmentId(id)}
                     onAddEquipment={handleOpenAddModal}
-                    compactTitle="جدول پایش تجهیزات کارخانه"
+                    compactTitle="جدول پایش تجهیزات به تفکیک سیستم"
+                    defaultGroupBySystem={true}
                   />
                 </>
               )}
@@ -604,6 +644,7 @@ export default function App() {
               onSelectEquipment={(id) => setSelectedEquipmentId(id)}
               onAddEquipment={handleOpenAddModal}
               compactTitle="شناسنامه کامل تجهیزات و شاخص‌های فردی"
+              defaultGroupBySystem={true}
             />
           )}
 
