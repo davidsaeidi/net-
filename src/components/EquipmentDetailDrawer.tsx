@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { X, Edit3, Trash2, Wrench, AlertTriangle } from 'lucide-react';
+import { X, Edit3, Trash2, Wrench, AlertTriangle, Cpu } from 'lucide-react';
 import { EquipmentWithKPIs, MaintenanceLog } from '../types/maintenance';
 import { formatInt, formatNumber } from '../utils/kpiEngine';
 import { CriticalityText, StatusIndicator } from './StatusBadgeText';
@@ -11,6 +11,7 @@ interface EquipmentDetailDrawerProps {
   onEdit: (equipment: EquipmentWithKPIs) => void;
   onDelete: (id: string) => void;
   onLogWorkOrder: (equipmentId: string, defaultType: 'EM' | 'PM') => void;
+  onAnalyzeWithAvalai: (equipmentId: string) => void;
 }
 
 export function EquipmentDetailDrawer({
@@ -20,6 +21,7 @@ export function EquipmentDetailDrawer({
   onEdit,
   onDelete,
   onLogWorkOrder,
+  onAnalyzeWithAvalai,
 }: EquipmentDetailDrawerProps) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -99,6 +101,14 @@ export function EquipmentDetailDrawer({
             >
               <Edit3 className="w-3.5 h-3.5" />
               <span>ویرایش مشخصات</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => onAnalyzeWithAvalai(equipment.id)}
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-blue-800 bg-blue-50 hover:bg-blue-100 rounded-md transition-colors whitespace-nowrap"
+            >
+              <Cpu className="w-3.5 h-3.5" />
+              <span>تحلیل مهندسی با AvalAI</span>
             </button>
             <button
               type="button"

@@ -3,6 +3,7 @@ import {
   Activity,
   AlertOctagon,
   ClipboardList,
+  Cpu,
   Database,
   Factory,
   FileSpreadsheet,
@@ -29,8 +30,9 @@ import { LogWorkOrderModal } from './components/LogWorkOrderModal';
 import { MaintenanceLogView } from './components/MaintenanceLogView';
 import { DataImportView } from './components/DataImportView';
 import { RigSystemsGrid, STANDARD_RIG_SYSTEM_META } from './components/RigSystemsGrid';
+import { AvalaiAnalystView } from './components/AvalaiAnalystView';
 
-type ActiveTab = 'overview' | 'equipments' | 'logs' | 'import';
+type ActiveTab = 'overview' | 'equipments' | 'logs' | 'ai-analyst' | 'import';
 
 const STORAGE_KEY = 'industrial_maintenance_dashboard_v1';
 
@@ -103,6 +105,7 @@ export default function App() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const [selectedEquipmentId, setSelectedEquipmentId] = useState<string | null>(null);
+  const [aiFocusEquipmentId, setAiFocusEquipmentId] = useState<string | null>(null);
   const [equipmentModalOpen, setEquipmentModalOpen] = useState(false);
   const [editingEquipment, setEditingEquipment] = useState<Equipment | null>(null);
 
@@ -292,8 +295,9 @@ export default function App() {
 
   const navItems: Array<{ id: ActiveTab; label: string; icon: typeof Activity }> = [
     { id: 'overview', label: 'داشبورد شاخص‌های نت', icon: Activity },
-    { id: 'equipments', label: 'مشخصات تجهیزات کارخانه', icon: Database },
+    { id: 'equipments', label: 'مشخصات تجهیزات دکل', icon: Database },
     { id: 'logs', label: 'سوابق تعمیرات و توقفات', icon: Wrench },
+    { id: 'ai-analyst', label: 'تحلیلگر هوشمند AvalAI', icon: Cpu },
     { id: 'import', label: 'ورود داده و استانداردها', icon: FileSpreadsheet },
   ];
 
@@ -656,6 +660,17 @@ export default function App() {
             />
           )}
 
+          {activeTab === 'ai-analyst' && (
+            <AvalaiAnalystView
+              plantTitle={plantTitle}
+              periodLabel={periodLabel}
+              plantKpis={fullPlantKpis}
+              equipments={enrichedAll}
+              logs={logs}
+              initialFocusEquipmentId={aiFocusEquipmentId}
+            />
+          )}
+
           {activeTab === 'import' && (
             <DataImportView
               equipments={equipments}
@@ -680,6 +695,11 @@ export default function App() {
         onLogWorkOrder={(eqId, defaultType) => {
           setSelectedEquipmentId(null);
           handleOpenLogModal(eqId, defaultType);
+        }}
+        onAnalyzeWithAvalai={(eqId) => {
+          setSelectedEquipmentId(null);
+          setAiFocusEquipmentId(eqId);
+          setActiveTab('ai-analyst');
         }}
       />
 
